@@ -3,6 +3,12 @@ import 'dotenv/config';
 
 const isProduction = process.env.NODE_ENV === 'production';
 
+// DB_CA holds the provider's ca.pem text. Hosting dashboards sometimes turn the line breaks
+// into a literal "\n", so those are turned back into real line breaks.
+function readCertificate(value) {
+  return value ? value.replace(/\\n/g, '\n') : undefined;
+}
+
 export const config = {
   isProduction,
   port: Number(process.env.PORT ?? 3000),
@@ -15,7 +21,11 @@ export const config = {
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
     // Most hosted MySQL providers require TLS. Set DB_SSL=true for them.
-    ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: true } : undefined,
+    // Providers that sign with their own certificate authority (e.g. Aiven) also need DB_CA,
+    // or the connection fails with "self-signed certificate in certificate chain".
+    ssl: process.env.DB_SSL === 'true'
+      ? { rejectUnauthorized: true, ca: readCertificate(process.env.DB_CA) }
+      : undefined,
   },
 
   jwtSecret: process.env.JWT_SECRET,

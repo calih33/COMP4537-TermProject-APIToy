@@ -22,6 +22,8 @@ Set the same variables in the host's environment settings, plus:
 - `NODE_ENV=production` so the auth cookie is `SameSite=None; Secure` (needed because the client is on a different origin).
 - `CLIENT_ORIGIN` to the deployed client's origin (comma-separate several, e.g. `http://localhost:5173,https://client.example`).
 - `DB_SSL=true` if the MySQL provider requires TLS.
+- `DB_CA` set to the contents of the provider's `ca.pem` if it uses its own certificate authority
+  (Aiven does). Without it the connection fails with `self-signed certificate in certificate chain`.
 
 ## API documentation
 
