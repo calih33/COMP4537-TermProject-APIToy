@@ -21,6 +21,9 @@ export const config = {
   jwtSecret: process.env.JWT_SECRET,
   jwtExpiresIn: '1h',
 
+  // Every user gets this many free API calls. Service continues afterwards, with a warning.
+  freeApiCalls: Number(process.env.FREE_API_CALLS ?? 20),
+
   aiApiKey: process.env.AI_API_KEY,
   aiModel: process.env.AI_MODEL ?? 'jev-latest',
   maxFireSeconds: Number(process.env.MAX_FIRE_SECONDS ?? 2),

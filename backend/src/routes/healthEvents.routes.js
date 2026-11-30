@@ -1,4 +1,5 @@
 // /api/v1/health-events routes. All require a logged-in user and only touch that user's events.
+// This file was written with help from Claude Code.
 import { Router } from 'express';
 import { HealthEventController } from '../controllers/HealthEventController.js';
 import { authenticate } from '../middleware/authenticate.js';

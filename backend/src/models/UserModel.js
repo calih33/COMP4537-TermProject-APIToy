@@ -1,4 +1,5 @@
 // class UserModel: SQL queries for User.
+// This file was written with help from Claude Code.
 import { pool } from '../config/db.js';
 
 // Fields update() may change, mapped to their column. Column names only ever come from here.

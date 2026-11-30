@@ -1,4 +1,5 @@
 // class AuthService: register, login, JWT signing, and the auth cookie settings.
+// This file was written with help from Claude Code.
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { config } from '../config/env.js';

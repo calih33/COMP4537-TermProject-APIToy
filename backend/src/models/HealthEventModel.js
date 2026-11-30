@@ -1,4 +1,5 @@
 // class HealthEventModel: SQL queries for HealthEvent.
+// This file was written with help from Claude Code.
 // Every read/update/delete is scoped to a user id, so one user can never touch another's events.
 import { pool } from '../config/db.js';
 

@@ -1,4 +1,5 @@
 // class AdminController: request/response handling for Admin endpoints.
+// This file was written with help from Claude Code.
 import { messages } from '../lang/en/messages.js';
 import { HttpError } from '../middleware/errorHandler.js';
 import { UsageModel } from '../models/UsageModel.js';

@@ -1,4 +1,5 @@
 // All user-facing strings live here (no hard-coded messages in controllers).
+// This file was written with help from Claude Code.
 
 export const messages = {
   common: {

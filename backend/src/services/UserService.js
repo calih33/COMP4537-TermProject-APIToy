@@ -1,4 +1,5 @@
 // class UserService: creating, updating and deleting accounts, with validation and the last-admin guard.
+// This file was written with help from Claude Code.
 import bcrypt from 'bcrypt';
 import { messages } from '../lang/en/messages.js';
 import { HttpError } from '../middleware/errorHandler.js';

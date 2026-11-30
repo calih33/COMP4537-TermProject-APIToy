@@ -1,4 +1,5 @@
 // class HealthEventController: request/response handling for HealthEvent endpoints.
+// This file was written with help from Claude Code.
 // Users only ever see and change their own events (req.user is set by the authenticate middleware).
 import { randomUUID } from 'node:crypto';
 import { config } from '../config/env.js';

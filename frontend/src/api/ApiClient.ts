@@ -10,8 +10,23 @@ export interface CurrentUser {
     id: number;
     email: string;
     role: Role;
-    totalRequests: number;
+    totalRequests: number;      // counted API calls so far
+    freeCallLimit: number;
+    freeCallsExhausted: boolean; // all free calls used (requests still work)
 }
+
+// Free-call usage the server reports in headers on every logged-in response.
+export interface UsageInfo {
+    used: number;
+    limit: number;
+    exhausted: boolean;
+}
+
+const USAGE_HEADERS = {
+    used: 'X-Api-Calls-Used',
+    limit: 'X-Free-Calls-Limit',
+    exhausted: 'X-Free-Calls-Exhausted',
+};
 
 export type HealthEventStatus = 'queued' | 'fired' | 'blocked';
 
@@ -68,6 +83,7 @@ export class ApiError extends Error {
 
 class ApiClient {
     private readonly baseUrl: string;
+    private readonly usageListeners = new Set<(usage: UsageInfo) => void>();
 
     constructor(baseUrl: string) {
         this.baseUrl = baseUrl.replace(/\/$/, '');
@@ -85,6 +101,8 @@ class ApiClient {
             body: body === undefined ? undefined : JSON.stringify(body),
         });
 
+        this.reportUsage(response.headers);
+
         // DELETE responses are 204 with no body, which ends up as null here.
         const data = await response.json().catch(() => null);
 
@@ -92,6 +110,27 @@ class ApiClient {
             throw new ApiError(response.status, data?.error ?? messages.common.genericError);
         }
         return data as T;
+    }
+
+    // Calls listener whenever a response reports the user's free-call usage.
+    // Returns a function that stops listening.
+    onUsage(listener: (usage: UsageInfo) => void) {
+        this.usageListeners.add(listener);
+        return () => {
+            this.usageListeners.delete(listener);
+        };
+    }
+
+    private reportUsage(headers: Headers) {
+        const used = headers.get(USAGE_HEADERS.used);
+        const limit = headers.get(USAGE_HEADERS.limit);
+        if (used === null || limit === null) return; // not a logged-in request
+        const usage: UsageInfo = {
+            used: Number(used),
+            limit: Number(limit),
+            exhausted: headers.get(USAGE_HEADERS.exhausted) === 'true',
+        };
+        this.usageListeners.forEach((listener) => listener(usage));
     }
 
     // ---- Auth ----

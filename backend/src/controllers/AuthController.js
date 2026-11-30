@@ -1,4 +1,5 @@
 // class AuthController: request/response handling for Auth endpoints.
+// This file was written with help from Claude Code.
 import { messages } from '../lang/en/messages.js';
 import { AuthService } from '../services/AuthService.js';
 

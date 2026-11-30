@@ -1,4 +1,5 @@
 // /api/v1/users routes.
+// This file was written with help from Claude Code.
 import { Router } from 'express';
 import { UserController } from '../controllers/UserController.js';
 import { authenticate } from '../middleware/authenticate.js';

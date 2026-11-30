@@ -1,8 +1,12 @@
 // Fake API responses so the UI can be previewed before the backend exists.
+// This file was written with help from Claude Code.
 // Turned on with VITE_USE_MOCK=true in .env. Changes only last until the page reloads.
 
 // Change role to 'user' to see what a normal user sees.
-const fakeUser = { id: 1, email: 'admin@admin.com', role: 'admin', totalRequests: 7 };
+// Set totalRequests to 20 or more and freeCallsExhausted to true to see the free-call warning.
+const fakeUser = {
+  id: 1, email: 'admin@admin.com', role: 'admin', totalRequests: 7, freeCallLimit: 20, freeCallsExhausted: false,
+};
 
 let nextId = 3;
 

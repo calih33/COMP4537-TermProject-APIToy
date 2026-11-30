@@ -1,4 +1,5 @@
 // /api/v1/admin routes. Every route here requires a logged-in admin, enforced on the server.
+// This file was written with help from Claude Code.
 import { Router } from 'express';
 import { AdminController } from '../controllers/AdminController.js';
 import { authenticate } from '../middleware/authenticate.js';

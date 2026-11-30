@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { api, ApiError } from '../api/ApiClient';
 import type { HealthEvent } from '../api/ApiClient';
 import AccountSettings from '../components/AccountSettings';
+import FreeCallWarning from '../components/FreeCallWarning';
 import HealthEventTable from '../components/HealthEventTable';
 import PageHeader from '../components/PageHeader';
 import { useCurrentUser } from '../hooks/useCurrentUser';
@@ -14,7 +15,7 @@ import { DEFAULT_MAX_HEALTH, isValidHealthChange } from '../utils/health';
 const text = messages.user;
 
 export default function UserPage() {
-    const { user, refreshUser } = useCurrentUser();
+    const { user } = useCurrentUser();
 
     const [previousHealth, setPreviousHealth] = useState('100');
     const [currentHealth, setCurrentHealth] = useState('70');
@@ -54,7 +55,6 @@ export default function UserPage() {
             const event = await api.sendHealthEvent(before, after);
             setResult(event);
             setEvents((current) => (current ? [event, ...current] : current));
-            await refreshUser();
         } catch (err) {
             setError(err instanceof ApiError ? err.message : messages.common.genericError);
         } finally {
@@ -65,13 +65,11 @@ export default function UserPage() {
     function handleEventUpdated(updated: HealthEvent) {
         setEvents((current) => current?.map((event) => (event.id === updated.id ? updated : event)) ?? null);
         if (result?.id === updated.id) setResult(updated);
-        void refreshUser();
     }
 
     function handleEventDeleted(id: number) {
         setEvents((current) => current?.filter((event) => event.id !== id) ?? null);
         if (result?.id === id) setResult(null);
-        void refreshUser();
     }
 
     return (
@@ -81,10 +79,11 @@ export default function UserPage() {
                 email={user.email}
                 link={user.role === 'admin' ? { to: '/admin', label: text.adminLink } : undefined}
             />
+            <FreeCallWarning />
 
             <section className="card">
                 <h2>{text.usageHeading}</h2>
-                <p>{text.usageCount(user.totalRequests)}</p>
+                <p>{text.usageCount(user.totalRequests, user.freeCallLimit)}</p>
             </section>
 
             <section className="card">

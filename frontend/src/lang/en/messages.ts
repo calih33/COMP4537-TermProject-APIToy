@@ -9,6 +9,8 @@ export const messages = {
         logout: 'Log out',
         signedInAs: (email: string) => `Signed in as ${email}`,
         genericError: 'Something went wrong. Please try again later.',
+        freeCallsExhausted: (limit: number) =>
+            `You have used all ${limit} free API calls. Your service will continue, but your free allowance has been exhausted.`,
         edit: 'Edit',
         save: 'Save',
         saving: 'Saving…',
@@ -22,8 +24,8 @@ export const messages = {
         heading: 'Dashboard',
         adminLink: 'Go to admin page',
         usageHeading: 'API usage',
-        usageCount: (count: number) =>
-            `You have made ${count} API ${count === 1 ? 'request' : 'requests'}.`,
+        usageCount: (count: number, limit: number) =>
+            `You have made ${count} API ${count === 1 ? 'request' : 'requests'}. Your free allowance is ${limit} calls.`,
         demoHeading: 'Try a health event',
         demoIntro:
             'Enter the player\'s health before and after a hit. The AI decides how long the blaster fires, and the server checks that time against the safety limits.',

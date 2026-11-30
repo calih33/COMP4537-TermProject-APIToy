@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { api, ApiError } from '../api/ApiClient';
 import type { AdminUserRow, EndpointStat } from '../api/ApiClient';
 import AdminUsers from '../components/AdminUsers';
+import FreeCallWarning from '../components/FreeCallWarning';
 import PageHeader from '../components/PageHeader';
 import { useCurrentUser } from '../hooks/useCurrentUser';
 import { messages } from '../lang/en/messages';
@@ -49,6 +50,7 @@ export default function AdminPage() {
                 email={user.email}
                 link={{ to: '/user', label: text.userPageLink }}
             />
+            <FreeCallWarning />
 
             {error && <p className="error" role="alert">{error}</p>}
             {!error && !users && <p>{messages.common.loading}</p>}

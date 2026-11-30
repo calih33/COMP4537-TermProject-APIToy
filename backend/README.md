@@ -23,15 +23,30 @@ Set the same variables in the host's environment settings, plus:
 - `CLIENT_ORIGIN` to the deployed client's origin (comma-separate several, e.g. `http://localhost:5173,https://client.example`).
 - `DB_SSL=true` if the MySQL provider requires TLS.
 
+## API documentation
+
+Swagger UI is served by the API itself at **`/doc/`** (e.g. http://localhost:3000/doc/), generated from `src/docs/openapi.js`.
+Update that file whenever an endpoint changes.
+
+## Free API calls
+
+Every user gets `FREE_API_CALLS` (default 20) free calls. The server counts and stores them in `api_usage`:
+- Every authenticated request counts, except `GET /api/v1/users/me` (it runs on every page load).
+  Register, login and logout never count, and neither do CORS preflights or `/doc/`.
+- Every authenticated response carries `X-Api-Calls-Used`, `X-Free-Calls-Limit` and `X-Free-Calls-Exhausted`
+  (exposed through CORS so the client can read them). `GET /users/me` also returns `totalRequests`, `freeCallLimit` and `freeCallsExhausted`.
+- Once the allowance is used up, requests still succeed. The client shows a warning.
+
 ## Endpoints (all JSON, errors are `{ "error": "message" }`)
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
 | GET | `/` | none | Health check |
+| GET | `/doc/` | none | Swagger UI API documentation |
 | POST | `/api/v1/auth/register` | none | `{ email, password }`, creates a user |
 | POST | `/api/v1/auth/login` | none | `{ email, password }`, sets the `token` cookie |
 | POST | `/api/v1/auth/logout` | none | Clears the cookie |
-| GET | `/api/v1/users/me` | user | Current user and their request count |
+| GET | `/api/v1/users/me` | user | Current user, request count and free-call status |
 | PATCH | `/api/v1/users/me` | user | `{ currentPassword, email?, newPassword? }`, changes own email/password |
 | DELETE | `/api/v1/users/me` | user | `{ currentPassword }`, deletes own account (and its events/usage), logs out |
 | GET | `/api/v1/health-events` | user | Own health events, newest first |

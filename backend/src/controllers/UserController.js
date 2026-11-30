@@ -1,17 +1,19 @@
 // class UserController: request/response handling for the logged-in user's own account.
-import { UsageModel } from '../models/UsageModel.js';
+// This file was written with help from Claude Code.
 import { AuthService } from '../services/AuthService.js';
 import { UserService } from '../services/UserService.js';
 
-const usageModel = new UsageModel();
 const userService = new UserService();
 
 export class UserController {
-  // GET /users/me: who is logged in (authenticate already read them from the database).
-  async getMe(req, res) {
+  // GET /users/me: who is logged in and their free-call usage
+  // (authenticate already read both from the database).
+  getMe(req, res) {
     const { id, email, role } = req.user;
-    const totalRequests = await usageModel.countByUser(id);
-    res.json({ user: { id, email, role, totalRequests } });
+    const { used, limit, exhausted } = req.usage;
+    res.json({
+      user: { id, email, role, totalRequests: used, freeCallLimit: limit, freeCallsExhausted: exhausted },
+    });
   }
 
   // PATCH /users/me: { currentPassword, email?, newPassword? }. Role can't be changed here.

@@ -1,4 +1,5 @@
 // Client-side check of health values before they're sent. The server checks them again.
+// This file was written with help from Claude Code.
 
 export const DEFAULT_MAX_HEALTH = 100;
 
