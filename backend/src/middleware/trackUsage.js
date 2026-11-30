@@ -1,16 +1,24 @@
 // Records each API request (who, method, endpoint, status) in api_usage once the response is sent.
-// This file was written with help from Claude Code.
-import { UsageService } from '../services/UsageService.js';
+import { UsageModel } from '../models/UsageModel.js';
 
-const usageService = new UsageService();
+const usageModel = new UsageModel();
+
+// Checking who is logged in happens on every page load, so it isn't counted as usage.
+const UNTRACKED = new Set(['GET /api/v1/users/me']);
 
 export function trackUsage(req, res, next) {
   res.on('finish', () => {
-    // No route matched (404s, CORS preflight, /doc/), or the request never counts: nothing to record.
-    if (!req.route || !usageService.isCountable(req)) return;
+    if (!req.route) return; // no route matched (404), nothing to record
+    const endpoint = req.originalUrl.split('?')[0];
+    if (UNTRACKED.has(`${req.method} ${endpoint}`)) return;
 
-    usageService
-      .record(req, res.statusCode)
+    usageModel
+      .record({
+        userId: req.user?.id ?? null,
+        method: req.method,
+        endpoint,
+        statusCode: res.statusCode,
+      })
       .catch((err) => console.error('Failed to record API usage:', err.message));
   });
   next();

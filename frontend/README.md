@@ -19,5 +19,5 @@ The host must serve `index.html` for every path (single-page app), otherwise ref
 | Path | Who | What |
 |---|---|---|
 | `/login`, `/register` | anyone | Email + password forms |
-| `/user` | logged-in users | API usage, the Jev health-event demo, own event history (edit/delete), account settings (change email/password, delete account) |
-| `/admin` | admins | Add, edit and delete users, and API usage per endpoint |
+| `/user` | logged-in users | Email, API usage, and the Jev health-event demo |
+| `/admin` | admins | Registered users and API usage per endpoint |

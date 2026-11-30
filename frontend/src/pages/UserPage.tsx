@@ -1,50 +1,35 @@
-// Shows email, API usage, the AI health-event demo, the user's event history, and account settings.
+// Shows email, API usage, and the AI health-event demo.
 // This file was created with help from Claude code.
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api, ApiError } from '../api/ApiClient';
-import type { HealthEvent } from '../api/ApiClient';
-import AccountSettings from '../components/AccountSettings';
-import FreeCallWarning from '../components/FreeCallWarning';
-import HealthEventTable from '../components/HealthEventTable';
+import type { HealthEventResult } from '../api/ApiClient';
 import PageHeader from '../components/PageHeader';
 import { useCurrentUser } from '../hooks/useCurrentUser';
 import { messages } from '../lang/en/messages';
-import { DEFAULT_MAX_HEALTH, isValidHealthChange } from '../utils/health';
 
+const MIN_HEALTH = 0;
+const MAX_HEALTH = 100;
 const text = messages.user;
 
+function isValidHealth(value: number) {
+    return Number.isInteger(value) && value >= MIN_HEALTH && value <= MAX_HEALTH;
+}
+
 export default function UserPage() {
-    const { user } = useCurrentUser();
+    const { user, refreshUser } = useCurrentUser();
 
     const [previousHealth, setPreviousHealth] = useState('100');
     const [currentHealth, setCurrentHealth] = useState('70');
-    const [result, setResult] = useState<HealthEvent | null>(null);
+    const [result, setResult] = useState<HealthEventResult | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
-
-    const [events, setEvents] = useState<HealthEvent[] | null>(null);
-    const [eventsError, setEventsError] = useState<string | null>(null);
-
-    useEffect(() => {
-        let ignore = false;
-        api.getHealthEvents()
-            .then((rows) => {
-                if (!ignore) setEvents(rows);
-            })
-            .catch(() => {
-                if (!ignore) setEventsError(messages.common.genericError);
-            });
-        return () => {
-            ignore = true;
-        };
-    }, []);
 
     async function handleSubmit() {
         const before = Number(previousHealth);
         const after = Number(currentHealth);
-        if (!isValidHealthChange(before, after)) {
-            setError(text.invalidHealth(DEFAULT_MAX_HEALTH));
+        if (!isValidHealth(before) || !isValidHealth(after) || after > before) {
+            setError(text.invalidHealth);
             return;
         }
 
@@ -52,24 +37,13 @@ export default function UserPage() {
         setError(null);
         setResult(null);
         try {
-            const event = await api.sendHealthEvent(before, after);
-            setResult(event);
-            setEvents((current) => (current ? [event, ...current] : current));
+            setResult(await api.sendHealthEvent(before, after));
+            await refreshUser();
         } catch (err) {
             setError(err instanceof ApiError ? err.message : messages.common.genericError);
         } finally {
             setIsSubmitting(false);
         }
-    }
-
-    function handleEventUpdated(updated: HealthEvent) {
-        setEvents((current) => current?.map((event) => (event.id === updated.id ? updated : event)) ?? null);
-        if (result?.id === updated.id) setResult(updated);
-    }
-
-    function handleEventDeleted(id: number) {
-        setEvents((current) => current?.filter((event) => event.id !== id) ?? null);
-        if (result?.id === id) setResult(null);
     }
 
     return (
@@ -79,11 +53,10 @@ export default function UserPage() {
                 email={user.email}
                 link={user.role === 'admin' ? { to: '/admin', label: text.adminLink } : undefined}
             />
-            <FreeCallWarning />
 
             <section className="card">
                 <h2>{text.usageHeading}</h2>
-                <p>{text.usageCount(user.totalRequests, user.freeCallLimit)}</p>
+                <p>{text.usageCount(user.totalRequests)}</p>
             </section>
 
             <section className="card">
@@ -101,8 +74,8 @@ export default function UserPage() {
                         {text.previousHealthLabel}
                         <input
                             type="number"
-                            min={0}
-                            max={DEFAULT_MAX_HEALTH}
+                            min={MIN_HEALTH}
+                            max={MAX_HEALTH}
                             step={1}
                             required
                             value={previousHealth}
@@ -113,8 +86,8 @@ export default function UserPage() {
                         {text.currentHealthLabel}
                         <input
                             type="number"
-                            min={0}
-                            max={DEFAULT_MAX_HEALTH}
+                            min={MIN_HEALTH}
+                            max={MAX_HEALTH}
                             step={1}
                             required
                             value={currentHealth}
@@ -143,22 +116,6 @@ export default function UserPage() {
                     </dl>
                 )}
             </section>
-
-            <section className="card">
-                <h2>{text.historyHeading}</h2>
-                <p className="hint">{text.historyIntro}</p>
-                {eventsError && <p className="error" role="alert">{eventsError}</p>}
-                {!eventsError && !events && <p>{messages.common.loading}</p>}
-                {events && (
-                    <HealthEventTable
-                        events={events}
-                        onUpdated={handleEventUpdated}
-                        onDeleted={handleEventDeleted}
-                    />
-                )}
-            </section>
-
-            <AccountSettings />
         </main>
     );
 }

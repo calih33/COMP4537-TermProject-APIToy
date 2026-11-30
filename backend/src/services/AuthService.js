@@ -1,37 +1,32 @@
-// class AuthService: register, login, JWT signing, and the auth cookie settings.
-// This file was written with help from Claude Code.
+// class AuthService: register, login, password hashing, JWT signing.
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { config } from '../config/env.js';
 import { messages } from '../lang/en/messages.js';
 import { HttpError } from '../middleware/errorHandler.js';
 import { UserModel } from '../models/UserModel.js';
-import { isValidEmail, isValidPassword, normalizeEmail, UserService } from './UserService.js';
 
+const SALT_ROUNDS = 12;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const userModel = new UserModel();
-const userService = new UserService();
 
 export class AuthService {
   static COOKIE_NAME = 'token';
 
-  // Client and API are on different sites in production, so the cookie needs SameSite=None + Secure.
-  // Locally both run on localhost (plain http), where Lax works and Secure would be rejected by some browsers.
-  static COOKIE_OPTIONS = {
-    httpOnly: true,
-    secure: config.isProduction,
-    sameSite: config.isProduction ? 'none' : 'lax',
-    path: '/',
-  };
-
-  register(email, password) {
-    return userService.create({ email, password });
+  async register(email, password) {
+    const normalizedEmail = this.#validate(email, password);
+    const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
+    try {
+      const id = await userModel.create(normalizedEmail, passwordHash);
+      return { id, email: normalizedEmail, role: 'user' };
+    } catch (err) {
+      if (err.code === 'ER_DUP_ENTRY') throw new HttpError(409, messages.auth.emailTaken);
+      throw err;
+    }
   }
 
   async login(email, password) {
-    const normalizedEmail = normalizeEmail(email);
-    if (!isValidEmail(normalizedEmail) || !isValidPassword(password)) {
-      throw new HttpError(400, messages.auth.invalidInput);
-    }
+    const normalizedEmail = this.#validate(email, password);
     const user = await userModel.findByEmail(normalizedEmail);
     // Same message whether the email or the password was wrong, so attackers can't tell which.
     if (!user || !(await bcrypt.compare(password, user.password_hash))) {
@@ -51,5 +46,13 @@ export class AuthService {
     } catch {
       return null;
     }
+  }
+
+  #validate(email, password) {
+    const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    if (!EMAIL_PATTERN.test(normalizedEmail) || typeof password !== 'string' || password === '') {
+      throw new HttpError(400, messages.auth.invalidInput);
+    }
+    return normalizedEmail;
   }
 }
