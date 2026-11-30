@@ -9,7 +9,8 @@ const UNTRACKED = new Set(['GET /api/v1/users/me']);
 export function trackUsage(req, res, next) {
   res.on('finish', () => {
     if (!req.route) return; // no route matched (404), nothing to record
-    const endpoint = req.originalUrl.split('?')[0];
+    // Numeric ids become ":id" so the admin stats group /health-events/4 and /health-events/9 together.
+    const endpoint = req.originalUrl.split('?')[0].replace(/\/\d+(?=\/|$)/g, '/:id');
     if (UNTRACKED.has(`${req.method} ${endpoint}`)) return;
 
     usageModel

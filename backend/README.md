@@ -32,8 +32,22 @@ Set the same variables in the host's environment settings, plus:
 | POST | `/api/v1/auth/login` | none | `{ email, password }`, sets the `token` cookie |
 | POST | `/api/v1/auth/logout` | none | Clears the cookie |
 | GET | `/api/v1/users/me` | user | Current user and their request count |
+| PATCH | `/api/v1/users/me` | user | `{ currentPassword, email?, newPassword? }`, changes own email/password |
+| DELETE | `/api/v1/users/me` | user | `{ currentPassword }`, deletes own account (and its events/usage), logs out |
+| GET | `/api/v1/health-events` | user | Own health events, newest first |
 | POST | `/api/v1/health-events` | user | `{ previousHealth, currentHealth, maxHealth? }`, Jev picks a firing time, the safety check caps it |
+| GET | `/api/v1/health-events/:id` | user | One own health event |
+| PUT | `/api/v1/health-events/:id` | user | Same body as POST; Jev decides again. Only while `status` is `queued` (409 otherwise) |
+| DELETE | `/api/v1/health-events/:id` | user | Deletes an own health event |
 | GET | `/api/v1/admin/users` | admin | All users with request counts |
-| GET | `/api/v1/admin/stats` | admin | Request counts per endpoint |
+| POST | `/api/v1/admin/users` | admin | `{ email, password, role? }`, creates a user |
+| GET | `/api/v1/admin/users/:id` | admin | One user with request count |
+| PATCH | `/api/v1/admin/users/:id` | admin | Any of `{ email, password, role }` |
+| DELETE | `/api/v1/admin/users/:id` | admin | Deletes a user (and their events/usage) |
+| GET | `/api/v1/admin/stats` | admin | Request counts per endpoint (ids grouped as `:id`) |
 
-Admin routes are protected on the server by `middleware/requireAdmin.js`.
+Health events are private to their owner: another user's id returns 404, even for admins.
+The last admin account can't be deleted or demoted (409), so the site always keeps an administrator.
+DELETE endpoints return `204 No Content`.
+
+Admin routes are protected on the server by `middleware/requireAdmin.js`. `middleware/authenticate.js` reads the user from the database on every request, so a deleted account or changed role takes effect immediately rather than when the JWT expires.

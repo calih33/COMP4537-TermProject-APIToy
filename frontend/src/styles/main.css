@@ -10,6 +10,7 @@
   --accent: #c2410c;
   --on-accent: #ffffff;
   --error: #c92a2a;
+  --on-error: #ffffff;
   font-family: system-ui, sans-serif;
   color: var(--text);
   background: var(--bg);
@@ -25,6 +26,7 @@
     --accent: #fb923c;
     --on-accent: #1c1f24;
     --error: #ff6b6b;
+    --on-error: #1c1f24;
   }
 }
 
@@ -67,3 +69,19 @@ th { color: var(--muted); font-weight: 600; }
 .auth-form { display: grid; gap: 12px; margin-bottom: 16px; }
 .auth-form label { display: grid; gap: 4px; font-size: 0.9rem; color: var(--muted); }
 .auth-form input { width: 100%; }
+
+/* CRUD controls (tables with inline editing, account forms). */
+select { font: inherit; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+button.secondary { background: transparent; color: var(--text); border-color: var(--border); }
+button.danger { background: var(--error); color: var(--on-error); }
+.row-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.row-actions button { padding: 4px 10px; font-size: 0.9rem; }
+.inline-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.small-input { width: 5rem; padding: 4px 8px; }
+.hint { color: var(--muted); font-size: 0.9rem; }
+.success { color: var(--muted); font-weight: 600; }
+.card h3 { margin-top: 24px; }
+.stack-form { display: grid; gap: 12px; max-width: 360px; margin-bottom: 8px; }
+.stack-form label { display: grid; gap: 4px; font-size: 0.9rem; color: var(--muted); }
+.stack-form input { width: 100%; }
+.stack-form button { justify-self: start; }
