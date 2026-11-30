@@ -3,67 +3,95 @@ import threading
 import time
 
 from .config import Config
-from .drivers import StepperDriver
+from abc import ABC, abstractmethod
+
+from .drivers import HardwareFactory, ServoDriver
 
 
-class PanAxis:
-    """Tracks position in steps and walks the stepper toward a target on a background thread."""
-    def __init__(self, config: Config, driver: StepperDriver):
+class PanAxis(ABC):
+    """Anything that can pan the turntable to an angle (degrees from the startup position)."""
+    @abstractmethod
+    def start(self) -> None: ...
+    @property
+    @abstractmethod
+    def deg(self) -> float: ...
+    @property
+    @abstractmethod
+    def target_deg(self) -> float: ...
+    @property
+    @abstractmethod
+    def moving(self) -> bool: ...
+    @abstractmethod
+    def move_to(self, deg: float) -> None: ...
+    @abstractmethod
+    def stop(self) -> None: ...
+    @abstractmethod
+    def zero(self) -> None: ...
+    @abstractmethod
+    def release(self) -> None: ...
+
+    def move_by(self, delta: float) -> None:
+        self.move_to(self.target_deg + delta)
+
+
+class ServoPan(PanAxis):
+    """Pans with a servo (center = 90 degrees). Moves at a limited speed so a heavy plate isn't jerked."""
+    CENTER = 90.0
+    TICK = 0.02
+
+    def __init__(self, config: Config, driver: ServoDriver):
         self._cfg = config
         self._driver = driver
-        self._pos = 0       # steps from the startup position
-        self._target = 0
-        self._released = True
+        self._pos = 0.0         # degrees from center, as commanded
+        self._target = 0.0
+        self._offset = 0.0      # shifted by zero()
         self._thread = threading.Thread(target=self._run, daemon=True)
 
     def start(self) -> None:
+        self._write()           # snap to center on startup
         self._thread.start()
 
     @property
     def deg(self) -> float:
-        return self._pos * 360.0 / self._cfg.steps_per_rev
+        return self._pos
 
     @property
     def target_deg(self) -> float:
-        return self._target * 360.0 / self._cfg.steps_per_rev
+        return self._target
 
     @property
     def moving(self) -> bool:
-        return self._pos != self._target
+        return abs(self._pos - self._target) > 1e-6
 
     def move_to(self, deg: float) -> None:
         limit = self._cfg.pan_limit_deg
-        deg = max(-limit, min(limit, deg))
-        self._target = round(deg * self._cfg.steps_per_rev / 360.0)
-
-    def move_by(self, delta: float) -> None:
-        self.move_to(self.target_deg + delta)
+        self._target = max(-limit, min(limit, deg))
 
     def stop(self) -> None:
         self._target = self._pos
 
     def zero(self) -> None:
-        self._pos = self._target = 0
+        self._offset += self._pos
+        self._pos = self._target = 0.0
 
     def release(self) -> None:
         self.stop()
-        self._driver.release()
-        self._released = True
+        self._driver.detach()
+
+    def _write(self) -> None:
+        self._driver.set_angle(max(0.0, min(180.0, self.CENTER + self._offset + self._pos)))
 
     def _run(self) -> None:
-        idle_since = None
+        step = self._cfg.pan_servo_speed * self.TICK
         while True:
-            if self._pos != self._target:
-                forward = self._target > self._pos
-                self._driver.step(forward != self._cfg.invert_pan)
-                self._pos += 1 if forward else -1
-                self._released, idle_since = False, None
-                time.sleep(self._cfg.step_delay)
-            else:
-                if idle_since is None:
-                    idle_since = time.time()
-                if (self._cfg.release_when_idle and not self._released
-                        and time.time() - idle_since > 0.5):
-                    self._driver.release()
-                    self._released = True
-                time.sleep(0.01)
+            if self.moving:
+                diff = self._target - self._pos
+                self._pos += max(-step, min(step, diff))
+                self._write()
+            time.sleep(self.TICK)
+
+
+class PanFactory:
+    @staticmethod
+    def create(config: Config) -> PanAxis:
+        return ServoPan(config, HardwareFactory.pan_servo(config))

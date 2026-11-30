@@ -6,7 +6,7 @@ from .config import Config
 from .drivers import HardwareFactory
 from .errors import TurretError
 from .log import EventLog
-from .pan import PanAxis
+from .pan import PanFactory
 from .safety import ArmSafety
 from .trigger import TriggerPuller
 
@@ -16,8 +16,7 @@ class Turret:
     def __init__(self, config: Config, log: EventLog):
         self._cfg = config
         self._log = log
-        self._stepper = HardwareFactory.stepper(config)
-        self.pan = PanAxis(config, self._stepper)
+        self.pan = PanFactory.create(config)
         self.trigger = TriggerPuller(config, HardwareFactory.servo(config))
         self.safety = ArmSafety(config, log)
         self._started = time.time()
@@ -79,7 +78,7 @@ class Turret:
     def shutdown(self) -> None:
         self.pan.stop()
         self.trigger.park()
-        self._stepper.release()
+        self.pan.release()
 
     def status(self) -> dict:
         return dict(ok=True, sim=self._cfg.sim, armed=self.safety.armed, firing=self.trigger.firing,
