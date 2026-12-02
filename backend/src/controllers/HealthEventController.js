@@ -8,6 +8,7 @@ import { HttpError } from '../middleware/errorHandler.js';
 import { HealthEventModel } from '../models/HealthEventModel.js';
 import { AiDecisionService } from '../services/AiDecisionService.js';
 import { SafetyChecker } from '../services/SafetyChecker.js';
+import { TurretClient } from '../services/TurretClient.js';
 import { parseId } from '../utils/parseId.js';
 
 const DEFAULT_MAX_HEALTH = 100;
@@ -15,6 +16,7 @@ const DEFAULT_MAX_HEALTH = 100;
 const aiDecisionService = new AiDecisionService();
 const safetyChecker = new SafetyChecker();
 const healthEventModel = new HealthEventModel();
+const turret = new TurretClient();
 
 // Reads { previousHealth, currentHealth, maxHealth? } from the body, or throws a 400.
 function readHealthValues(body) {
@@ -38,6 +40,23 @@ async function decideFiring(health) {
     ? decision.reason + messages.healthEvents.capped(config.maxFireSeconds)
     : decision.reason;
   return { decidedBy: decision.decidedBy, suggestedSeconds: decision.seconds, reason, approvedSeconds };
+}
+
+// Fires the blaster for a stored event and records the outcome.
+// The turret only fires while armed (POST /turret/arm); otherwise the event is blocked.
+// A turret failure does not fail the request: the event is stored either way.
+async function fireForEvent(id, approvedSeconds) {
+  if (approvedSeconds <= 0) {
+    await healthEventModel.markBlocked(id);
+    return;
+  }
+  try {
+    await turret.fire(Math.round(approvedSeconds * 1000)); // the turret takes milliseconds
+    await healthEventModel.markFired(id);
+  } catch (error) {
+    console.error(`Health event ${id} did not fire: ${error.message}`);
+    await healthEventModel.markBlocked(id);
+  }
 }
 
 function toEvent(row) {
@@ -85,6 +104,7 @@ export class HealthEventController {
       ...health,
       ...firing,
     });
+    await fireForEvent(id, firing.approvedSeconds);
     const row = await healthEventModel.findByIdForUser(id, req.user.id);
     res.status(201).json({ event: toEvent(row) });
   }
@@ -100,6 +120,7 @@ export class HealthEventController {
     // The status is checked again in the UPDATE in case the blaster fired while Jev was deciding.
     const updated = await healthEventModel.updateQueued(existing.id, req.user.id, { ...health, ...firing });
     if (!updated) throw new HttpError(409, messages.healthEvents.notEditable);
+    await fireForEvent(existing.id, firing.approvedSeconds);
 
     const row = await healthEventModel.findByIdForUser(existing.id, req.user.id);
     res.json({ event: toEvent(row) });

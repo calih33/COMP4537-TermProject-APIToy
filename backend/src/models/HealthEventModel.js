@@ -55,6 +55,22 @@ export class HealthEventModel {
     return result.affectedRows > 0;
   }
 
+  // The blaster fired for this event.
+  async markFired(id) {
+    await pool.execute(
+      `UPDATE health_events SET status = 'fired', fired_at = NOW() WHERE id = ? AND status = 'queued'`,
+      [id],
+    );
+  }
+
+  // The blaster did not fire (no damage, not armed, or unreachable).
+  async markBlocked(id) {
+    await pool.execute(
+      `UPDATE health_events SET status = 'blocked' WHERE id = ? AND status = 'queued'`,
+      [id],
+    );
+  }
+
   async deleteForUser(id, userId) {
     const [result] = await pool.execute(
       'DELETE FROM health_events WHERE id = ? AND user_id = ?',

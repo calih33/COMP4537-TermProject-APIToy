@@ -52,9 +52,9 @@ Every user gets `FREE_API_CALLS` (default 20) free calls. The server counts and 
 | PATCH | `/api/v1/users/me` | user | `{ currentPassword, email?, newPassword? }`, changes own email/password |
 | DELETE | `/api/v1/users/me` | user | `{ currentPassword }`, deletes own account (and its events/usage), logs out |
 | GET | `/api/v1/health-events` | user | Own health events, newest first |
-| POST | `/api/v1/health-events` | user | `{ previousHealth, currentHealth, maxHealth? }`, Jev picks a firing time, the safety check caps it |
+| POST | `/api/v1/health-events` | user | `{ previousHealth, currentHealth, maxHealth? }`, Jev picks a firing time, the safety check caps it, the blaster fires. `status` is `fired`, or `blocked` if the time is 0 or the turret is not armed or unreachable |
 | GET | `/api/v1/health-events/:id` | user | One own health event |
-| PUT | `/api/v1/health-events/:id` | user | Same body as POST; Jev decides again. Only while `status` is `queued` (409 otherwise) |
+| PUT | `/api/v1/health-events/:id` | user | Same body as POST; Jev decides again and the blaster fires. Only while `status` is `queued` (409 otherwise) |
 | DELETE | `/api/v1/health-events/:id` | user | Deletes an own health event |
 | GET | `/api/v1/admin/users` | admin | All users with request counts |
 | POST | `/api/v1/admin/users` | admin | `{ email, password, role? }`, creates a user |

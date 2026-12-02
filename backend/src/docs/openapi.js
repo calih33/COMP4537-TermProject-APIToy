@@ -44,8 +44,8 @@ const exampleEvent = {
   approvedSeconds: 2,
   decidedBy: 'ai',
   reason: messages.healthEvents.jevReason('2', 0.91),
-  status: 'queued',
-  firedAt: null,
+  status: 'fired',
+  firedAt: '2026-11-30T18:30:01.000Z',
   createdAt: '2026-11-30T18:30:00.000Z',
 };
 const exampleAdminUser = {
@@ -198,11 +198,13 @@ export const openApiSpec = {
         description:
           'Jev (TypeSafe System One, model `jev-latest`) picks a firing time from 0.5, 1, 1.5 or 2 seconds. ' +
           `The server treats that as untrusted and caps it at ${config.maxFireSeconds} s (approvedSeconds). ` +
-          'If Jev is unavailable, a formula decides instead (decidedBy "formula"). No health lost means 0 seconds.',
+          'If Jev is unavailable, a formula decides instead (decidedBy "formula"). No health lost means 0 seconds. ' +
+          'The blaster then fires for approvedSeconds: status becomes "fired" (with firedAt), or "blocked" if it ' +
+          'is 0 seconds or the turret is not armed or unreachable.',
         security: [{ cookieAuth: [] }],
         requestBody: body(ref('HealthEventInput'), { previousHealth: 100, currentHealth: 40 }),
         responses: {
-          ...ok('Event stored and queued for the blaster', { type: 'object', properties: { event: ref('HealthEvent') } }, {
+          ...ok('Event stored and sent to the blaster', { type: 'object', properties: { event: ref('HealthEvent') } }, {
             event: exampleEvent,
           }, 201),
           400: error('Invalid health values', messages.healthEvents.invalidHealth),
@@ -456,7 +458,7 @@ export const openApiSpec = {
           approvedSeconds: { type: 'number', description: 'After the server\'s safety cap' },
           decidedBy: { type: 'string', enum: ['ai', 'formula'] },
           reason: { type: 'string', description: 'Why this time was chosen' },
-          status: { type: 'string', enum: ['queued', 'fired', 'blocked'] },
+          status: { type: 'string', enum: ['queued', 'fired', 'blocked'], description: 'fired: the blaster fired. blocked: it did not (0 s, not armed, or unreachable)' },
           firedAt: { type: 'string', format: 'date-time', nullable: true },
           createdAt: { type: 'string', format: 'date-time' },
         },
