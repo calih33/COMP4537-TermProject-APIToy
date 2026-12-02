@@ -8,7 +8,7 @@ NODE_DIR="${NODE_DIR:-$HOME/COMP4537-TermProject-APIToy/backend}"        # your 
 NODE_ENTRY="${NODE_ENTRY:-server.js}"
 PYTHON="${PYTHON:-python3}"
 LOG_DIR="${LOG_DIR:-$HOME/turret-logs}"
-VENV_DIR="${VENV_DIR:-$TURRET_DIR/.venv}"
+VENV_DIR="${VENV_DIR:-$TURRET_DIR/../.venv}"
 export TURRET_PAN="${TURRET_PAN:-servo}"
 export TURRET_PORT="${TURRET_PORT:-5000}"                                # hardware server port
 # -----------------------------------------------
@@ -75,6 +75,10 @@ npm i >>"$LOG_DIR/npm.log" 2>&1 || log "npm i failed (offline?), continuing with
 log "starting node server"
 node "$NODE_ENTRY" >>"$LOG_DIR/node.log" 2>&1 &
 PIDS+=("$!")
+
+# 4. Start the ngrok service
+ngrok http --url=guided-buzzard-rationally.ngrok-free.app 3000 >>"$LOG_DIR/ngrok.log" 2>&1 & # replace with locally configured ngrok url
+log "starting ngrok service" 
 
 # if either server dies, stop everything (the service manager can then restart it all)
 wait -n

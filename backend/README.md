@@ -21,7 +21,10 @@ The AI decision comes from Jev, TypeSafe's System One API (`https://api.typesafe
 Set the same variables in the host's environment settings, plus:
 - `NODE_ENV=production` so the auth cookie is `SameSite=None; Secure` (needed because the client is on a different origin).
 - `CLIENT_ORIGIN` to the deployed client's origin (comma-separate several, e.g. `http://localhost:5173,https://client.example`).
-- `DB_SSL=true` if the MySQL provider requires TLS.
+- `DB_SSL=true` if the MySQL provider requires TLS. If Node reports
+  `self-signed certificate in certificate chain`, set `DB_SSL_CA` to the
+  provider's CA certificate in PEM format. Keep certificate verification
+  enabled; do not disable it to work around certificate errors.
 
 ## Endpoints (all JSON, errors are `{ "error": "message" }`)
 

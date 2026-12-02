@@ -5,9 +5,9 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-User=pi
+User=iced
 Environment=PATH=/usr/local/bin:/usr/bin:/bin
-ExecStart=/home/pi/start_turret.sh
+ExecStart=/home/iced/start_turret.sh
 Restart=on-failure
 RestartSec=5
 KillMode=control-group

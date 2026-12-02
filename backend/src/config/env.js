@@ -2,6 +2,7 @@
 import 'dotenv/config';
 
 const isProduction = process.env.NODE_ENV === 'production';
+const dbSslCa = process.env.DB_SSL_CA?.replace(/\\n/g, '\n');
 
 export const config = {
   isProduction,
@@ -14,8 +15,10 @@ export const config = {
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
-    // Most hosted MySQL providers require TLS. Set DB_SSL=true for them.
-    ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: true } : undefined,
+    // Keep certificate verification enabled; DB_SSL_CA adds a provider's custom CA when needed.
+    ssl: process.env.DB_SSL === 'true'
+      ? { rejectUnauthorized: true, ...(dbSslCa ? { ca: dbSslCa } : {}) }
+      : undefined,
   },
 
   jwtSecret: process.env.JWT_SECRET,
