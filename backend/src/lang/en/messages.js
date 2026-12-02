@@ -1,4 +1,5 @@
 // All user-facing strings live here (no hard-coded messages in controllers).
+// This file was written with help from Claude Code.
 
 export const messages = {
   common: {
@@ -16,7 +17,19 @@ export const messages = {
     loggedOut: 'Logged out.',
   },
 
+  users: {
+    invalidEmail: 'Please enter a valid email address.',
+    invalidPassword: 'Password cannot be empty.',
+    invalidRole: 'Role must be "user" or "admin".',
+    nothingToUpdate: 'Provide at least one field to change.',
+    notFound: 'That user does not exist.',
+    wrongPassword: 'Your current password is incorrect.',
+    lastAdmin: 'This is the only administrator account, so it cannot be removed or demoted.',
+  },
+
   healthEvents: {
+    notFound: 'That health event does not exist.',
+    notEditable: 'This health event has already been handled by the blaster, so it cannot be changed.',
     invalidHealth:
       'Health values must be whole numbers from 0 to max health, and current health cannot be higher than previous health.',
     noDamage: 'No health was lost, so the blaster does not fire.',

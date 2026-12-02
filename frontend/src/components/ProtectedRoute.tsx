@@ -35,6 +35,20 @@ export default function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
         void refreshUser();
     }, [refreshUser]);
 
+    // Every logged-in response says how many API calls the user has made, so the
+    // count and the free-call warning stay current without asking the server again.
+    useEffect(() => api.onUsage((usage) => {
+        setAuth((current) => current.status !== 'signedIn' ? current : {
+            status: 'signedIn',
+            user: {
+                ...current.user,
+                totalRequests: usage.used,
+                freeCallLimit: usage.limit,
+                freeCallsExhausted: usage.exhausted,
+            },
+        });
+    }), []);
+
     if (auth.status === 'loading') return <p className="page">{messages.common.loading}</p>;
     if (auth.status === 'signedOut') return <Navigate to="/login" replace />;
     if (auth.status === 'error') {
