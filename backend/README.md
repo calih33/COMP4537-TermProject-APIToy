@@ -50,6 +50,27 @@ Set the same variables in the host's environment settings, plus:
 | POST | `/api/v1/devices/turret/servo/angle` | user | `{ angle }`, set the servo angle (requires arming) |
 | POST | `/api/v1/devices/turret/servo/rest` | user | Return the servo to its resting position |
 
+Health events are private to their owner: another user's id returns 404, even for admins.
+The last admin account can't be deleted or demoted (409), so the site always keeps an administrator.
+DELETE endpoints return `204 No Content`.
+
+Admin routes are protected on the server by `middleware/requireAdmin.js`. `middleware/authenticate.js` reads the user from the database on every request, so a deleted account or changed role takes effect immediately rather than when the JWT expires.
+| GET | `/api/v1/admin/stats` | admin | Request counts per endpoint |
+| GET | `/api/v1/devices/turret/status` | user | Turret status |
+| GET | `/api/v1/devices/turret/log` | user | Turret event log |
+| POST | `/api/v1/devices/turret/pan/to` | user | `{ deg }`, move to an absolute angle |
+| POST | `/api/v1/devices/turret/pan/by` | user | `{ deg }`, move by a relative angle |
+| POST | `/api/v1/devices/turret/pan/center` | user | Move to center |
+| POST | `/api/v1/devices/turret/pan/stop` | user | Stop pan movement |
+| POST | `/api/v1/devices/turret/pan/zero` | user | Set the current position as zero |
+| POST | `/api/v1/devices/turret/pan/release` | user | Release the pan motor |
+| POST | `/api/v1/devices/turret/arm` | user | Arm the turret |
+| POST | `/api/v1/devices/turret/disarm` | user | Disarm the turret |
+| POST | `/api/v1/devices/turret/estop` | user | Stop and disarm the turret |
+| POST | `/api/v1/devices/turret/fire` | user | `{ ms? }`, fire for the requested duration (hardware safety limits apply) |
+| POST | `/api/v1/devices/turret/servo/angle` | user | `{ angle }`, set the servo angle (requires arming) |
+| POST | `/api/v1/devices/turret/servo/rest` | user | Return the servo to its resting position |
+
 Admin routes are protected on the server by `middleware/requireAdmin.js`.
 All device routes require the authenticated user's `token` cookie. They proxy the
 hardware service's JSON responses and errors; the Python turret service must be
